@@ -57,7 +57,15 @@ def transport(routes: dict):
 
 def upstream_routes(tag: str = "v0.23.3", commit: str = COMMIT,
                     claim: str = "rc.1-v0.23.3", claim_commit: str | None = None,
-                    claim_object: str = CLAIM_OBJECT) -> dict:
+                    claim_object: str = CLAIM_OBJECT,
+                    receipt: dict | None = None,
+                    release_message: str | None = None) -> dict:
+    release_object = {"object": {"type": "commit", "sha": commit},
+                      "tagger": {"date": CLAIM_DATE}}
+    if receipt is not None:
+        release_object["message"] = json.dumps(receipt)
+    if release_message is not None:
+        release_object["message"] = release_message
     routes = {
         f"GET /repos/{UPSTREAM}/releases/latest": (200, {
             "tag_name": tag, "draft": False, "prerelease": False,
@@ -65,14 +73,15 @@ def upstream_routes(tag: str = "v0.23.3", commit: str = COMMIT,
             "html_url": f"https://github.com/{UPSTREAM}/releases/tag/{tag}"}),
         f"GET /repos/{UPSTREAM}/git/ref/tags/{tag}": (
             200, {"object": {"type": "tag", "sha": TAG_OBJECT}}),
-        f"GET /repos/{UPSTREAM}/git/tags/{TAG_OBJECT}": (
-            200, {"object": {"type": "commit", "sha": commit},
-                  "tagger": {"date": CLAIM_DATE}}),
+        f"GET /repos/{UPSTREAM}/git/tags/{TAG_OBJECT}": (200, release_object),
         f"GET /repos/{UPSTREAM}/tags": (200, [
             {"name": "v0.23.1", "commit": {"sha": OTHER_COMMIT}},
             {"name": claim, "commit": {"sha": claim_commit or commit}}]),
         f"GET /repos/{UPSTREAM}/git/ref/tags/{claim}": (
             200, {"object": {"type": "tag", "sha": claim_object}}),
+        f"GET /repos/{UPSTREAM}/git/tags/{claim_object}": (
+            200, {"object": {"type": "commit", "sha": claim_commit or commit},
+                  "tagger": {"date": CLAIM_DATE}}),
     }
     return routes
 
@@ -135,6 +144,51 @@ class PlanTest(unittest.TestCase):
             {"name": "rc.2-v0.23.3", "commit": {"sha": COMMIT}}])
         with self.assertRaises(GitHubError):
             self.plan(routes)
+
+    def test_receipt_names_the_accepted_claim_among_duplicates(self):
+        """v1.0.2's shape: two claims on one commit, the release tag names one."""
+        receipt = {"schema": 1, "version": "0.23.3", "claimTag": "rc.3-v0.23.3",
+                   "claimTagObject": CLAIM_OBJECT, "claimEpoch": int(CLAIM_EPOCH)}
+        routes = upstream_routes(claim="rc.3-v0.23.3", receipt=receipt)
+        routes[f"GET /repos/{UPSTREAM}/tags"] = (200, [
+            {"name": "rc.2-v0.23.3", "commit": {"sha": COMMIT}},
+            {"name": "rc.3-v0.23.3", "commit": {"sha": COMMIT}}])
+        plan = self.plan(routes)
+        self.assertEqual(plan["build"], "true")
+        self.assertEqual(plan["claim_tag"], "rc.3-v0.23.3")
+        self.assertEqual(plan["claim_object"], CLAIM_OBJECT)
+
+    def test_receipt_for_a_foreign_version_is_refused(self):
+        receipt = {"claimTag": "rc.1-v0.23.2", "claimTagObject": CLAIM_OBJECT,
+                   "claimEpoch": int(CLAIM_EPOCH)}
+        with self.assertRaises(GitHubError):
+            self.plan(upstream_routes(receipt=receipt))
+
+    def test_receipt_that_names_another_tag_object_is_refused(self):
+        receipt = {"claimTag": "rc.1-v0.23.3", "claimTagObject": OTHER_COMMIT,
+                   "claimEpoch": int(CLAIM_EPOCH)}
+        with self.assertRaises(GitHubError):
+            self.plan(upstream_routes(receipt=receipt))
+
+    def test_receipt_claim_must_peel_to_the_release_commit(self):
+        receipt = {"claimTag": "rc.1-v0.23.3", "claimTagObject": CLAIM_OBJECT,
+                   "claimEpoch": int(CLAIM_EPOCH)}
+        with self.assertRaises(GitHubError):
+            self.plan(upstream_routes(receipt=receipt, claim_commit=OTHER_COMMIT))
+
+    def test_receipt_epoch_must_match_the_claim_tagger_date(self):
+        receipt = {"claimTag": "rc.1-v0.23.3", "claimTagObject": CLAIM_OBJECT,
+                   "claimEpoch": int(CLAIM_EPOCH) + 60}
+        with self.assertRaises(GitHubError):
+            self.plan(upstream_routes(receipt=receipt))
+
+    def test_receipt_without_a_claim_is_not_a_receipt(self):
+        plan = self.plan(upstream_routes(receipt={"schema": 1, "version": "0.23.3"}))
+        self.assertEqual(plan["claim_tag"], "rc.1-v0.23.3")
+
+    def test_prose_tag_message_falls_back_to_the_tag_list(self):
+        plan = self.plan(upstream_routes(release_message="Hermes Agent v0.23.3\n"))
+        self.assertEqual(plan["claim_tag"], "rc.1-v0.23.3")
 
     def test_skips_already_published_unless_forced(self):
         published = {f"GET /repos/{REPOSITORY}/releases/tags/v0.23.3": (200, {"id": 1})}

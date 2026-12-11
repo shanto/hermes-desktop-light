@@ -28,14 +28,23 @@ One upstream requirement cannot be dropped, only resolved: a stable build must b
 handed the exact *release claim* it was published under
 (`RELEASE_CLAIM_TAG` + `RELEASE_CLAIM_OBJECT`), because upstream derives the
 reproducible packaging epoch from that annotated tag's tagger date. So the resolver
-finds the single annotated `rc.<N>-v<X.Y.Z>` tag whose peeled commit equals the
-release commit and passes it through. No channel, feed, or product-version parsing is
-involved — a claim is provenance, not a channel.
+reads the claim upstream published: every stable release tag carries a one-line JSON
+receipt naming it (`claimTag`, `claimTagObject`, `claimEpoch`), which the resolver
+verifies by peeling the claim to the release commit and matching the tag object and
+tagger epoch. No channel, feed, or product-version parsing is involved — a claim is
+provenance, not a channel.
+
+The receipt matters because a version can be cut more than once on one commit:
+`v1.0.2` carries both `rc.2-v1.0.2` and `rc.3-v1.0.2`, and only its receipt says
+`rc.3` was the accepted attempt. When an older tag has no receipt (prose instead of
+JSON), the resolver falls back to the unique annotated `rc.<N>-v<X.Y.Z>` tag whose
+peeled commit equals the release commit.
 
 A release is buildable exactly when it is a published, non-prerelease `v<X.Y.Z>` tag
-*and* exactly one matching claim exists. Anything else (a canary tag, a date-styled
-tag, a release whose commit has no claim, a version already published here) is
-reported as a skip with its reason.
+*and* its claim resolves to one verified annotated claim tag. Anything else (a canary
+tag, a date-styled tag, a release whose commit has no claim, a receipt that does not
+match the tags, a version already published here) is reported as a skip with its
+reason — or is refused outright if a receipt contradicts the tags.
 
 ## What a run does
 
