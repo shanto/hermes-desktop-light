@@ -1,25 +1,25 @@
 {
   "schema": 1,
   "app": "hermes-desktop-light",
-  "version": "1.0.6",
-  "releaseTag": "v1.0.6",
-  "asset": "hermes-desktop-light-1.0.6-windows-x64.zip",
-  "url": "https://github.com/shanto/hermes-desktop-light/releases/download/v1.0.6/hermes-desktop-light-1.0.6-windows-x64.zip",
-  "sha256": "1d5d4a8e84569a0392bccaae6cb5c6a0d15004265d9712527f9bee2c64d328e6",
-  "size": 181135700,
+  "version": "1.0.7",
+  "releaseTag": "v1.0.7",
+  "asset": "hermes-desktop-light-1.0.7-windows-x64.zip",
+  "url": "https://github.com/shanto/hermes-desktop-light/releases/download/v1.0.7/hermes-desktop-light-1.0.7-windows-x64.zip",
+  "sha256": "962d5caa5c13eaf2030e3344ebf6d37f8c316c331c2f2d92539af06d6ed5883a",
+  "size": 181152355,
   "upstream": {
     "repository": "NousResearch/hermes-agent",
-    "tag": "v1.0.6",
-    "commit": "bfc3c81caa2837c53baa6930c3c9a458b1c0acc0",
-    "claimTag": "rc.1-v1.0.6",
-    "url": "https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.6"
+    "tag": "v1.0.7",
+    "commit": "364f6582025d4c9c85690e1030924699f175b02d",
+    "claimTag": "rc.1-v1.0.7",
+    "url": "https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.7"
   },
-  "provenance": "https://github.com/shanto/hermes-desktop-light/releases/download/v1.0.6/provenance.json",
+  "provenance": "https://github.com/shanto/hermes-desktop-light/releases/download/v1.0.7/provenance.json",
   "source": "https://github.com/shanto/hermes-desktop-light",
-  "builtAt": "2026-12-17T06:47:03Z",
+  "builtAt": "2026-12-18T13:32:15Z",
   "builder": {
     "repository": "shanto/hermes-desktop-light",
-    "commit": "140e2c651d6f72dea40d489363419a4f71048e0d",
-    "workflowRun": "https://github.com/shanto/hermes-desktop-light/actions/runs/49994171756"
+    "commit": "f9a875804dc83d9491ab8ac393bc1d9fd98a7efa",
+    "workflowRun": "https://github.com/shanto/hermes-desktop-light/actions/runs/50304842348"
   }
 }
